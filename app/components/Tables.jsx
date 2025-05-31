@@ -243,9 +243,12 @@ const TabbedTables = () => {
         return [
           ...commonFields,
           { value: 'subject', label: 'Subject' },
-          { value: 'grade', label: 'Grade' },
+          { value: 'class', label: 'Class' },
           { value: 'board', label: 'Board' },
-          { value: 'preferences', label: 'Preferences' },
+          { value: 'genderPref', label: 'Gender Preference' },
+          { value: 'experienceReq', label: 'Experience Required' },
+          { value: 'qualificationPref', label: 'Qualification Preference' },
+          { value: 'availability', label: 'Availability' },
         ];
       case 'apply':
         return [
@@ -310,7 +313,7 @@ const TabbedTables = () => {
     
     switch (activeTab) {
       case 'hire':
-        return [...commonHeaders, 'subject', 'grade', 'board', 'preferences'];
+        return [...commonHeaders, 'subject', 'class', 'board', 'genderPref', 'experienceReq', 'qualificationPref', 'availability'];
       case 'apply':
         return [...commonHeaders, 'subjects', 'experience', 'qualifications', 'preferences'];
       case 'feedback':
@@ -478,9 +481,12 @@ const TabbedTables = () => {
                       <TableHead>Email</TableHead>
                       <TableHead>Phone</TableHead>
                       <TableHead>Subject</TableHead>
-                      <TableHead>Grade</TableHead>
+                      <TableHead>Class</TableHead>
                       <TableHead>Board</TableHead>
-                      <TableHead>Preferences</TableHead>
+                      <TableHead>Gender Preference</TableHead>
+                      <TableHead>Experience Required</TableHead>
+                      <TableHead>Qualification Preference</TableHead>
+                      <TableHead>Availability</TableHead>
                       <TableHead>Date Added</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -492,15 +498,18 @@ const TabbedTables = () => {
                           <TableCell>{entry.email}</TableCell>
                           <TableCell>{entry.phone}</TableCell>
                           <TableCell>{entry.subject}</TableCell>
-                          <TableCell>{entry.grade}</TableCell>
+                          <TableCell>{entry.class}</TableCell>
                           <TableCell>{entry.board}</TableCell>
-                          <TableCell className="max-w-[120px] truncate" title={entry.preferences}>{entry.preferences}</TableCell>
+                          <TableCell>{entry.genderPref}</TableCell>
+                          <TableCell>{entry.experienceReq}</TableCell>
+                          <TableCell>{entry.qualificationPref}</TableCell>
+                          <TableCell>{entry.availability}</TableCell>
                           <TableCell>{format(new Date(entry.dateAdded), 'PPP')}</TableCell>
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center py-6">No results found</TableCell>
+                        <TableCell colSpan={11} className="text-center py-6">No results found</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
