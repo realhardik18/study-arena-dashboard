@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Download, Search, Filter, Calendar, Loader2 } from "lucide-react";
+import { Download, Search, Filter, Calendar, Loader2, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -54,6 +54,7 @@ const TabbedTables = () => {
   const [contactData, setContactData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const tabs = [
     { id: 'hire', label: 'Hire a Tutor' },
@@ -369,6 +370,37 @@ const TabbedTables = () => {
     </Alert>
   );
 
+  // Delete handler
+  const handleDelete = async (_id) => {
+    if (!window.confirm("Are you sure you want to delete this entry?")) return;
+    setDeletingId(_id);
+    try {
+      const res = await fetch('/api/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ _id, formType: activeTab }),
+      });
+      if (!res.ok) throw new Error('Failed to delete');
+      // Refresh data
+      fetchData(activeTab);
+    } catch (err) {
+      alert('Delete failed: ' + err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  // Table cell helper for compact display with tooltip
+  const CompactCell = ({ value, maxWidth = 100 }) => (
+    <TableCell
+      className={`truncate max-w-[${maxWidth}px]`}
+      title={value}
+      style={{ maxWidth }}
+    >
+      {value}
+    </TableCell>
+  );
+
   return (
     <Card className="mx-auto mt-6 max-w-full lg:max-w-7xl">
       <CardHeader className="space-y-1 p-4 sm:p-6">
@@ -483,33 +515,47 @@ const TabbedTables = () => {
                       <TableHead>Subject</TableHead>
                       <TableHead>Class</TableHead>
                       <TableHead>Board</TableHead>
-                      <TableHead>Gender Preference</TableHead>
-                      <TableHead>Experience Required</TableHead>
-                      <TableHead>Qualification Preference</TableHead>
-                      <TableHead>Availability</TableHead>
+                      <TableHead>Gender Pref.</TableHead>
+                      <TableHead>Exp. Req.</TableHead>
+                      <TableHead>Qual. Pref.</TableHead>
+                      <TableHead>Avail.</TableHead>
                       <TableHead>Date Added</TableHead>
+                      <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {currentItems.length > 0 ? (
                       currentItems.map((entry, index) => (
                         <TableRow key={entry._id || index}>
-                          <TableCell className="font-medium">{entry.name}</TableCell>
-                          <TableCell>{entry.email}</TableCell>
-                          <TableCell>{entry.phone}</TableCell>
-                          <TableCell>{entry.subject}</TableCell>
-                          <TableCell>{entry.class}</TableCell>
-                          <TableCell>{entry.board}</TableCell>
-                          <TableCell>{entry.genderPref}</TableCell>
-                          <TableCell>{entry.experienceReq}</TableCell>
-                          <TableCell>{entry.qualificationPref}</TableCell>
-                          <TableCell>{entry.availability}</TableCell>
-                          <TableCell>{format(new Date(entry.dateAdded), 'PPP')}</TableCell>
+                          <CompactCell value={entry.name} maxWidth={90} />
+                          <CompactCell value={entry.email} maxWidth={120} />
+                          <CompactCell value={entry.phone} maxWidth={90} />
+                          <CompactCell value={entry.subject} maxWidth={90} />
+                          <CompactCell value={entry.class} maxWidth={70} />
+                          <CompactCell value={entry.board} maxWidth={70} />
+                          <CompactCell value={entry.genderPref} maxWidth={70} />
+                          <CompactCell value={entry.experienceReq} maxWidth={70} />
+                          <CompactCell value={entry.qualificationPref} maxWidth={90} />
+                          <CompactCell value={entry.availability} maxWidth={70} />
+                          <TableCell className="truncate max-w-[100px]" title={format(new Date(entry.dateAdded), 'PPP')}>
+                            {format(new Date(entry.dateAdded), 'PPP')}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDelete(entry._id)}
+                              disabled={deletingId === entry._id}
+                              title="Delete"
+                            >
+                              {deletingId === entry._id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={11} className="text-center py-6">No results found</TableCell>
+                        <TableCell colSpan={12} className="text-center py-6">No results found</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -525,33 +571,69 @@ const TabbedTables = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead>Subjects</TableHead>
-                      <TableHead>Experience</TableHead>
-                      <TableHead>Qualifications</TableHead>
-                      <TableHead>Preferences</TableHead>
-                      <TableHead>Date Added</TableHead>
+                      <TableHead className="min-w-[80px]">Name</TableHead>
+                      <TableHead className="min-w-[110px]">Email</TableHead>
+                      <TableHead className="min-w-[80px]">Phone</TableHead>
+                      <TableHead className="min-w-[80px]">Alt Phone</TableHead>
+                      <TableHead className="min-w-[90px]">Subjects</TableHead>
+                      <TableHead className="min-w-[60px]">Exp.</TableHead>
+                      <TableHead className="min-w-[90px]">Qualification</TableHead>
+                      <TableHead className="min-w-[90px]">University</TableHead>
+                      <TableHead className="min-w-[90px]">Grades</TableHead>
+                      <TableHead className="min-w-[70px]">Grades Other</TableHead>
+                      <TableHead className="min-w-[90px]">Board</TableHead>
+                      <TableHead className="min-w-[70px]">Board Other</TableHead>
+                      <TableHead className="min-w-[70px]">Avail.</TableHead>
+                      <TableHead className="min-w-[70px]">Mode</TableHead>
+                      <TableHead className="min-w-[100px]">About</TableHead>
+                      <TableHead className="min-w-[70px]">Resume</TableHead>
+                      <TableHead className="min-w-[90px]">Date Added</TableHead>
+                      <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {currentItems.length > 0 ? (
                       currentItems.map((entry, index) => (
                         <TableRow key={entry._id || index}>
-                          <TableCell className="font-medium">{entry.name}</TableCell>
-                          <TableCell>{entry.email}</TableCell>
-                          <TableCell>{entry.phone}</TableCell>
-                          <TableCell>{entry.subjects}</TableCell>
-                          <TableCell>{entry.experience}</TableCell>
-                          <TableCell className="max-w-[120px] truncate" title={entry.qualifications}>{entry.qualifications}</TableCell>
-                          <TableCell className="max-w-[120px] truncate" title={entry.preferences}>{entry.preferences}</TableCell>
-                          <TableCell>{format(new Date(entry.dateAdded), 'PPP')}</TableCell>
+                          <CompactCell value={entry.name} maxWidth={80} />
+                          <CompactCell value={entry.email} maxWidth={110} />
+                          <CompactCell value={entry.phone} maxWidth={80} />
+                          <CompactCell value={entry.altPhone} maxWidth={80} />
+                          <CompactCell value={entry.subjects} maxWidth={90} />
+                          <CompactCell value={entry.experience} maxWidth={60} />
+                          <CompactCell value={entry.highestQualification} maxWidth={90} />
+                          <CompactCell value={entry.university} maxWidth={90} />
+                          <CompactCell value={entry.teachingGrades} maxWidth={90} />
+                          <CompactCell value={entry.teachingGradesOther} maxWidth={70} />
+                          <CompactCell value={entry.boardExpertise} maxWidth={90} />
+                          <CompactCell value={entry.boardExpertiseOther} maxWidth={70} />
+                          <CompactCell value={entry.availability} maxWidth={70} />
+                          <CompactCell value={entry.teachingMode} maxWidth={70} />
+                          <CompactCell value={entry.aboutMe} maxWidth={100} />
+                          <TableCell>
+                            {entry.resumeUrl
+                              ? <a href={entry.resumeUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">Resume</a>
+                              : ''}
+                          </TableCell>
+                          <TableCell className="truncate max-w-[90px]" title={format(new Date(entry.dateAdded), 'PPP')}>
+                            {format(new Date(entry.dateAdded), 'PPP')}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDelete(entry._id)}
+                              disabled={deletingId === entry._id}
+                              title="Delete"
+                            >
+                              {deletingId === entry._id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center py-6">No results found</TableCell>
+                        <TableCell colSpan={18} className="text-center py-6">No results found</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -572,24 +654,38 @@ const TabbedTables = () => {
                       <TableHead>Phone</TableHead>
                       <TableHead>Message</TableHead>
                       <TableHead>Date Added</TableHead>
+                      <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {currentItems.length > 0 ? (
                       currentItems.map((entry, index) => (
                         <TableRow key={entry._id || index}>
-                          <TableCell className="font-medium">{entry.name}</TableCell>
-                          <TableCell>{entry.email}</TableCell>
-                          <TableCell>{entry.phone}</TableCell>
-                          <TableCell className="max-w-[300px]">
-                            <div className="truncate" title={entry.message}>{entry.message}</div>
+                          <CompactCell value={entry.name} maxWidth={90} />
+                          <CompactCell value={entry.email} maxWidth={120} />
+                          <CompactCell value={entry.phone} maxWidth={90} />
+                          <TableCell className="max-w-[200px] truncate" title={entry.message}>
+                            {entry.message}
                           </TableCell>
-                          <TableCell>{format(new Date(entry.dateAdded), 'PPP')}</TableCell>
+                          <TableCell className="truncate max-w-[100px]" title={format(new Date(entry.dateAdded), 'PPP')}>
+                            {format(new Date(entry.dateAdded), 'PPP')}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDelete(entry._id)}
+                              disabled={deletingId === entry._id}
+                              title="Delete"
+                            >
+                              {deletingId === entry._id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-6">No results found</TableCell>
+                        <TableCell colSpan={6} className="text-center py-6">No results found</TableCell>
                       </TableRow>
                     )}
                   </TableBody>

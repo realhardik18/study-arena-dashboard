@@ -13,6 +13,36 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
 }
 
+const cloudinaryUpload = async (fileBase64, fileName = 'resume') => {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+  const formData = new FormData();
+  formData.append('file', fileBase64);
+  // Use a valid upload preset name from your Cloudinary dashboard
+  formData.append('upload_preset', 'ml_default'); // <-- change here
+  formData.append('public_id', fileName);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!res.ok) {
+    let errorText = '';
+    try {
+      errorText = await res.text();
+    } catch (e) {
+      errorText = 'Unable to read error response';
+    }
+    console.error('Cloudinary upload failed:', errorText);
+    throw new Error('Cloudinary upload failed');
+  }
+  const data = await res.json();
+  return data.secure_url;
+};
+
 export async function POST(request) {
   try {
     const data = await request.json();
@@ -46,7 +76,36 @@ export async function POST(request) {
       };
     } else if (formData['tutor-name']) {
       collection = db.collection('tutor-applications');
-      // ...existing code for tutor-applications if needed...
+      let resumeUrl = '';
+      if (formData['tutor-resume-base64']) {
+        try {
+          // Use file name if provided for better Cloudinary management
+          const fileName = formData['tutor-resume-name'] || 'resume';
+          resumeUrl = await cloudinaryUpload(formData['tutor-resume-base64'], fileName);
+        } catch (e) {
+          console.error('Cloudinary upload error:', e);
+          resumeUrl = '';
+        }
+      }
+      processedData = {
+        name: formData['tutor-name'],
+        email: formData['tutor-email'],
+        phone: formData['tutor-phone'],
+        altPhone: formData['tutor-alt-phone'],
+        subjects: formData['tutor-subjects'],
+        experience: formData['tutor-experience'],
+        highestQualification: formData['tutor-highest-qualification'],
+        university: formData['tutor-university'],
+        teachingGrades: formData['tutor-teaching-grades'],
+        teachingGradesOther: formData['tutor-teaching-grades-other'],
+        boardExpertise: formData['tutor-board-expertise'],
+        boardExpertiseOther: formData['tutor-board-expertise-other'],
+        availability: formData['tutor-availability'],
+        teachingMode: formData['tutor-teaching-mode'],
+        aboutMe: formData['tutor-about-me'],
+        resumeUrl, // store the Cloudinary URL
+        dateAdded: new Date(),
+      };
     } else {
       collection = db.collection('contact-messages');
       processedData = {
