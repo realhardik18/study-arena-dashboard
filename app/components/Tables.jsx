@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Download, Search, Filter, Calendar, Loader2, Trash2 } from "lucide-react";
+import { Download, Search, Filter, Loader2, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,12 +28,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -42,7 +36,6 @@ const TabbedTables = () => {
   const [activeTab, setActiveTab] = useState('hire');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterField, setFilterField] = useState('all');
-  const [dateFilter, setDateFilter] = useState(null);
   
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -137,10 +130,10 @@ const TabbedTables = () => {
   // Function to filter and search data
   const filterData = (data) => {
     return data.filter(item => {
-      // Date filter
-      if (dateFilter && new Date(item.dateAdded).toDateString() !== dateFilter.toDateString()) {
-        return false;
-      }
+      // Date filter removed
+      // if (dateFilter && new Date(item.dateAdded).toDateString() !== dateFilter.toDateString()) {
+      //   return false;
+      // }
       
       // Text search
       if (!searchTerm) return true;
@@ -274,7 +267,6 @@ const TabbedTables = () => {
     setActiveTab(value);
     setSearchTerm('');
     setFilterField('all');
-    setDateFilter(null);
     setCurrentPage(1);
   };
 
@@ -445,41 +437,6 @@ const TabbedTables = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="flex items-center gap-2">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={`w-[140px] sm:w-[180px] justify-start text-left font-normal ${!dateFilter ? "text-muted-foreground" : ""}`}
-                >
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {dateFilter ? format(dateFilter, "PPP") : "Filter by date"}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <CalendarComponent
-                  mode="single"
-                  selected={dateFilter}
-                  onSelect={(date) => {
-                    setDateFilter(date);
-                    setCurrentPage(1); // Reset to first page on date filter
-                  }}
-                  initialFocus
-                />
-                {dateFilter && (
-                  <div className="p-3 border-t border-border">
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-center"
-                      onClick={() => setDateFilter(null)}
-                    >
-                      Clear date
-                    </Button>
-                  </div>
-                )}
-              </PopoverContent>
-            </Popover>
           </div>
           <Button 
             variant="outline" 
