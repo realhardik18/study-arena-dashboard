@@ -13,21 +13,35 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
 }
 
+// Add a simple UUID generator
+function generateUUID() {
+  // RFC4122 version 4 compliant UUID
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0,
+      v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 const cloudinaryUpload = async (fileBase64, fileName = 'resume') => {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
+  const uuidFileName = generateUUID();
   const formData = new FormData();
   formData.append('file', fileBase64);
   // Use a valid upload preset name from your Cloudinary dashboard
-  formData.append('upload_preset', 'ml_default'); // <-- change here
-  formData.append('public_id', fileName);
+  formData.append('upload_preset', 'ml_default');
+  formData.append('public_id', uuidFileName);
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
-    method: 'POST',
-    body: formData,
-  });
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
 
   if (!res.ok) {
     let errorText = '';
@@ -81,7 +95,10 @@ export async function POST(request) {
         try {
           // Use file name if provided for better Cloudinary management
           const fileName = formData['tutor-resume-name'] || 'resume';
-          resumeUrl = await cloudinaryUpload(formData['tutor-resume-base64'], fileName);
+          resumeUrl = await cloudinaryUpload(
+            formData['tutor-resume-base64'],
+            fileName
+          );
         } catch (e) {
           console.error('Cloudinary upload error:', e);
           resumeUrl = '';
